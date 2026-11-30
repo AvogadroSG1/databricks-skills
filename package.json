@@ -1,0 +1,30 @@
+{
+  "name": "databricks-skills",
+  "version": "0.1.0",
+  "description": "Progressively disclosed Databricks engineering knowledge base (OKF v0.3) with first-class OMP and Pi integration",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AvogadroSG1/databricks-skills.git"
+  },
+  "keywords": [
+    "pi-package",
+    "omp-plugin",
+    "databricks",
+    "lakehouse",
+    "skills"
+  ],
+  "omp": {
+    "extensions": [
+      "./extensions/databricks-skills.ts"
+    ]
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/databricks-skills.ts"
+    ],
+    "skills": [
+      "./SKILL.md"
+    ]
+  }
+}

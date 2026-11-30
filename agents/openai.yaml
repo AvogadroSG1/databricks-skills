@@ -1,0 +1,7 @@
+interface:
+  display_name: "Databricks Skills"
+  short_description: "Progressively disclosed Databricks engineering knowledge base"
+  icon_small: "./assets/databricks.svg"
+  icon_large: "./assets/databricks.png"
+  brand_color: "#FF3621"
+  default_prompt: "Use $databricks-skills for Databricks CLI, DABs, SDK, pipelines, SQL, Unity Catalog, AI/serving, and Apps."

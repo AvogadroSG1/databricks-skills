@@ -1,0 +1,12 @@
+# AI, Gateways & Serving
+
+Unity Gateway (Unity AI Gateway) governed model and MCP services, Model Serving endpoint lifecycle and streaming, and curated Genie Agents over tables and documents.
+
+## Topic Guides
+
+* [Unity Gateway (Unity AI Gateway)](databricks-unity-gateway/guide.md) — Creating, querying, and governing Unity Gateway model services, model provider services, MCP services, `system.ai` three-part names, permissions, spend budgets, and legacy AI Gateway migration. `tags: ai-serving, unity-gateway, ai-gateway, foundation-models, mcp, budgets`
+  * Deep references: [querying](databricks-unity-gateway/references/querying.md), [model-services](databricks-unity-gateway/references/model-services.md), [model-provider-services](databricks-unity-gateway/references/model-provider-services.md), [mcp-services](databricks-unity-gateway/references/mcp-services.md), [permissions](databricks-unity-gateway/references/permissions.md), [budgets](databricks-unity-gateway/references/budgets.md), [account-access](databricks-unity-gateway/references/account-access.md), [model-serving-migration](databricks-unity-gateway/references/model-serving-migration.md)
+* [Model Serving Endpoints](databricks-model-serving/guide.md) — Model Serving endpoint CRUD, traffic routing and canary swaps, OpenAPI schemas, logs/metrics/permissions, legacy endpoint AI Gateway rate limits, Foundation Model API discovery, and off-platform streaming. `tags: ai-serving, model-serving, endpoints, traffic-routing, streaming, fmapi`
+  * Deep references: [off-platform-streaming](databricks-model-serving/references/off-platform-streaming.md)
+* [Databricks Genie Agents](databricks-genie-agents/guide.md) — Creating, querying, tuning, evaluating, and migrating curated Genie Agents (formerly Genie Spaces) over Unity Catalog tables, Metric Views, and UC volume documents. `tags: ai-serving, genie, genie-agents, agents, conversational-bi, documents`
+  * Deep references: [create-genie-agent](databricks-genie-agents/references/create-genie-agent.md), [query-genie-agent](databricks-genie-agents/references/query-genie-agent.md), [improve-genie-agent](databricks-genie-agents/references/improve-genie-agent.md), [genie-agent-cicd](databricks-genie-agents/references/genie-agent-cicd.md), [uc-persistence](databricks-genie-agents/references/uc-persistence.md), [legacy-ka-supervisor](databricks-genie-agents/references/legacy-ka-supervisor.md)

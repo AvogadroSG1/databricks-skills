@@ -1,0 +1,41 @@
+{
+  "description": "databricks-skills progressive-disclosure trigger and usage logging hooks",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./databricks_skills_hook.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|Write|Bash|apply_patch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./databricks_skills_hook.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Read|Skill|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./databricks_skills_hook.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
