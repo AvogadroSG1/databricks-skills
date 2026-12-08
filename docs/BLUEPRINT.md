@@ -102,7 +102,7 @@ databricks-skills/
 │   └── BLUEPRINT.md                        # This architecture blueprint
 ├── hooks/
 │   ├── README.md                           # Claude Code & Codex setup docs
-│   ├── hooks.json                          # Unified APM-discovered hook manifest
+│   ├── hooks.json                          # Unified hook manifest (discovered in an APM dependency install)
 │   ├── databricks_skills_hook.py           # Stdlib-only Python 3 trigger & Usage Log hook
 │   └── examples/
 │       ├── claude-settings.json            # Manual Claude Code settings.json snippet
@@ -229,7 +229,7 @@ databricks-skills/
 
 | Dimension | Claude Code (`claude`) | OpenAI Codex (`codex`) | OMP (`omp`) | Pi (`pi`) |
 | --- | --- | --- | --- | --- |
-| **Packaging manifest** | [`apm.yml`](../apm.yml) (`targets: [codex, claude]`) + [`hooks/hooks.json`](../hooks/hooks.json) | [`apm.yml`](../apm.yml) (`targets: [codex, claude]`) + [`hooks/hooks.json`](../hooks/hooks.json) | [`package.json`](../package.json) (`keywords: ["omp-plugin", ...]`, `omp.extensions`) | [`package.json`](../package.json) (`keywords: ["pi-package", ...]`, `pi.extensions`, `pi.skills`) |
+| **Packaging manifest** | [`apm.yml`](../apm.yml) (`targets: [codex, claude]` — publisher compatibility, not consumer defaults) + [`hooks/hooks.json`](../hooks/hooks.json) | [`apm.yml`](../apm.yml) (`targets: [codex, claude]` — publisher compatibility, not consumer defaults) + [`hooks/hooks.json`](../hooks/hooks.json) | [`package.json`](../package.json) (`keywords: ["omp-plugin", ...]`, `omp.extensions`) | [`package.json`](../package.json) (`keywords: ["pi-package", ...]`, `pi.extensions`, `pi.skills`) |
 | **Primary workspace nudge** | `SessionStart` (`startup\|resume\|compact`) → `hookSpecificOutput.additionalContext` | `SessionStart` (`startup\|resume\|compact`) → `hookSpecificOutput.additionalContext` | `before_agent_start` → `{ message: { customType, content, display: false, attribution: "agent" } }` | `before_agent_start` → `{ message: { customType, content, display: false } }` |
 | **Polyglot fallback nudge** | `PreToolUse` → `hookSpecificOutput.additionalContext` | `PreToolUse` → `hookSpecificOutput.additionalContext` | `tool_call` → `{ additionalContext }` | `tool_call` → `pi.sendMessage(..., { deliverAs: "steer", triggerTurn: true })` |
 | **Telemetry hook point** | `PostToolUse` (`Read\|Skill\|Bash`) | `PostToolUse` (`Bash`) | `tool_result` (`read`, `bash`) | `tool_result` (`read`, `bash`) |
@@ -265,12 +265,14 @@ The hook reads one JSON payload from `stdin` (returning `0` silently on empty or
 - On `PreToolUse`: if the marker already exists, exits silently. Otherwise touches the marker, logs `hook_nudged`, and emits the nudge.
 
 #### APM Packaging & Bundle Root Resolution
-- [`apm.yml`](../apm.yml) declares `targets: [codex, claude]`. `apm install` auto-discovers [`hooks/hooks.json`](../hooks/hooks.json) and copies `databricks_skills_hook.py` into `.claude/hooks/databricks-skills/` or `.codex/hooks/databricks-skills/` (outside the skill directory).
+- [`apm.yml`](../apm.yml) declares `targets: [codex, claude]` as **publisher compatibility**, not consumer defaults. Install from a **consumer project** with an explicit `--target` (`claude`, `codex`, or `claude,codex`) — bare `apm install` replays consumer dependencies and is not a producer self-install; see [`hooks/README.md`](../hooks/README.md) for full install commands and troubleshooting.
+- Passing an explicit `--target` creates native directories (including `.codex/`) as needed and deploys the full bundle to `.claude/skills/databricks-skills/` (native config `.claude/settings.json`) or `.agents/skills/databricks-skills/` (native config `.codex/hooks.json`).
+- [`hooks/hooks.json`](../hooks/hooks.json) is discovered in an APM dependency install; APM copies `databricks_skills_hook.py` into `.claude/hooks/databricks-skills/` or `.codex/hooks/databricks-skills/` (outside the skill directory) and rewrites its `./databricks_skills_hook.py` operand.
 - Because the copied script's `parent.parent` is no longer the skill root, `bundle_root(cwd)` checks:
   1. `DATABRICKS_SKILLS_ROOT` env var.
   2. `script_path.parent.parent` verified by `is_databricks_skills_root()` (reads the first 512 bytes of `SKILL.md` for `^name:\s*['"]?databricks-skills['"]?\s*$`).
   3. Sibling installed bundles `.agents/skills/databricks-skills` and `.claude/skills/databricks-skills` under the ancestor containing `.claude`/`.codex`/`.cursor`/`.github`, then `cwd`, then `~`.
-- For telemetry, `resolve_bundle_relative(candidate, default_root)` first checks `default_root`, then walks every ancestor directory looking for `is_databricks_skills_root(anc)`. That allows a single user-level hook config to track reads from per-project APM installs as well as a local checkout.
+- For **telemetry only**, `resolve_bundle_relative(candidate, default_root)` first checks `default_root`, then walks every ancestor directory looking for `is_databricks_skills_root(anc)` so a user-level hook config can track reads from per-project APM installs as well as a local checkout.
 
 #### Explicit Bash Read Extraction (`extract_bash_read_paths`)
 Because Codex (and CLI-driven sessions) read files via `Bash`, the hook splits shell commands on `&&`, `||`, `;`, `|`, parses tokens with `shlex.split`, strips leading `VAR=val` assignments, and extracts paths **only** for explicit read commands:
@@ -445,7 +447,7 @@ Produces four sections from the shared Usage Log:
 | Counting `rg`/`grep`/`find`/`ls` in bash telemetry | Searching the bundle inflates `guide_read` counts and hides truly unused guides. | Explicit `READ_COMMANDS` allowlist + `EXCLUDED_COMMANDS` denylist + `FLAGS_WITH_ARG` + `sed` `.md` filter. |
 | OMP vs. Pi `setLabel` & `tool_call` divergence | Calling 1-arg `setLabel` on Pi misuses entry bookmarking; returning `additionalContext` from Pi `tool_call` is ignored. | Runtime `detectHarness(pi)` branches cleanly on `setLabel`, `before_agent_start.attribution`, and `tool_call` (`additionalContext` vs `sendMessage` steer). |
 | Failing closed in `tool_call` | An uncaught exception in a `tool_call` handler can block the agent from running tools. | Wrap `tool_call` and `tool_result` handlers in `try/catch` returning `undefined`. |
-| APM copies hooks outside the skill root | `Path(__file__).parent.parent` resolves to `.claude/` or `.codex/` instead of the bundle root. | `bundle_root()` probes sibling `.agents/skills/databricks-skills` and `.claude/skills/databricks-skills`; `resolve_bundle_relative()` walks ancestors looking for `is_databricks_skills_root()`. |
+| APM consumer vs. producer scope & copied hook scripts | Running bare `apm install` inside the producer checkout does not self-install the root router or `hooks/hooks.json`, publisher `targets:` do not select a clean consumer's harness, and dependency installs copy `databricks_skills_hook.py` outside the skill root (`.claude/hooks/databricks-skills/` or `.codex/hooks/databricks-skills/`). | Install from a consumer project with an explicit `--target` (see [`hooks/README.md`](../hooks/README.md)); let `bundle_root()` probe sibling `.agents/skills/databricks-skills` and `.claude/skills/databricks-skills` while `resolve_bundle_relative()` handles ancestor-walk telemetry only. |
 | Compaction drops injected context | After compaction, the agent forgets the nudge; re-logging it inflates `hook_nudged` counts. | Reset context injection flag (`session_compact` / `source == "compact"`) while keeping session-level `hook_nudged` deduplication separate. |
 | OMP read selectors & hashline edits | `read` paths like `index.md:1-50:raw` or `edit` inputs like `[databricks.yml#A1B2]` miss naive suffix checks. | `stripReadSelectors()` strips trailing line/raw selectors while preserving `skill://`, and `HASHLINE_HEADER_RE` extracts paths from `edit` payloads. |
 | Discarded `before_agent_start` retries | Marking `injectedInCurrentContext = true` and logging `hook_nudged` inside `before_agent_start` drops the nudge if OMP discards and retries turn preparation. | Store `pendingStartNudge` in `before_agent_start` and commit it in `agent_start`/`turn_start` (with safety-net commits in `tool_call`/`tool_result`); clear it in `resetContextNudge()`. |
