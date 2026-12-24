@@ -32,29 +32,50 @@ pi -e /PATH/TO/databricks-skills
 
 ### OMP (`omp`)
 
-Install the repository directly as an OMP plugin:
+#### Project-Local Install from GitHub (Preferred)
+
+Run from the **consumer project root**. APM deploys the full bundle (including `SKILL.md` for `skill://databricks-skills` discovery and `extensions/databricks-skills.ts`) from GitHub into `.agents/skills/databricks-skills/`, and a relative symlink in `.omp/extensions/` wires the extension without creating a stale copy:
+
+```sh
+# 1. Install the bundle into the project from GitHub (add --dev for devDependencies)
+apm install AvogadroSG1/databricks-skills --target codex
+
+# 2. Wire the OMP extension via relative symlink
+mkdir -p .omp/extensions
+ln -sfn ../../.agents/skills/databricks-skills/extensions/databricks-skills.ts .omp/extensions/databricks-skills.ts
+```
+
+- **Why symlink instead of copying?** Updating the bundle via APM (`apm update` / `apm install`) automatically updates the extension in lockstep—no manual re-copying and no version drift.
+- **Router + telemetry together:** OMP auto-discovers `.agents/skills/databricks-skills/SKILL.md` (enabling organic `skill://databricks-skills` reads) and `.omp/extensions/databricks-skills.ts` (enabling workspace nudges and `~/.local/state/databricks-skills/usage.jsonl` logging).
+- **Verify:** Start an OMP session from the project root and run `okf-usage health --project .` to confirm `databricks-skills · omp` reports `Active & Logging`.
+
+#### Global (User-Scoped) Plugin Install & Local Trial
+
+Direct `omp plugin install` (git/npm) and `omp plugin link` register plugins **globally** under `~/.omp/plugins/` (OMP ignores `--scope=project` for direct git installs):
 
 ```sh
 # Global plugin install from GitHub
 omp plugin install git:github.com/AvogadroSG1/databricks-skills
 
-# Link a local checkout
+# Link a local checkout (global)
 omp plugin link /PATH/TO/databricks-skills
 
-# One-shot trial
+# One-shot trial without modifying settings
 omp -e /PATH/TO/databricks-skills
 ```
 
-> **Optional `skill://databricks-skills` catalog entry in OMP:** Installing the plugin already gives you the full bundle, automatic nudges, and telemetry. If you also want `skill://databricks-skills` in OMP's skill catalog, symlink or install the repo into `~/.omp/agent/skills/databricks-skills` (or `~/.agents/skills/databricks-skills`).
+> **Avoid double-logging:** Do not combine a global `omp plugin install`/`link` with a project-local `.omp/extensions/databricks-skills.ts` for the same bundle, or OMP will load the extension twice.
+>
+> **Optional `skill://databricks-skills` catalog entry for global installs:** Installing the plugin globally already gives you automatic nudges and telemetry. If you also want `skill://databricks-skills` in OMP's global skill catalog, symlink the repo into `~/.omp/agent/skills/databricks-skills` (or `~/.agents/skills/databricks-skills`).
 
 ### Manual Single-File Drop-In
 
-If you prefer to copy `extensions/databricks-skills.ts` into an auto-discovered extensions directory instead of installing the package:
+For project-local OMP setups, prefer the relative symlink above so the extension stays in sync with `.agents/skills/databricks-skills/`. If you instead copy `extensions/databricks-skills.ts` manually into an auto-discovered extensions directory:
 
 - **OMP**: copy `extensions/databricks-skills.ts` into `~/.omp/agent/extensions/` (global) or `.omp/extensions/` (project-local).
 - **Pi**: copy `extensions/databricks-skills.ts` into `~/.pi/agent/extensions/` (global) or `.pi/extensions/` (project-local).
 
-When run standalone outside the repo, the extension automatically discovers the `databricks-skills` bundle in `.agents/skills/databricks-skills`, `.claude/skills/databricks-skills`, `.omp/skills/databricks-skills`, `.omp/agent/skills/databricks-skills`, `.pi/skills/databricks-skills`, or `.pi/agent/skills/databricks-skills` (project-local or under `~`), or via `DATABRICKS_SKILLS_ROOT`.
+When run standalone outside the repo, the extension requires the `databricks-skills` bundle content to be deployed in `.agents/skills/databricks-skills`, `.claude/skills/databricks-skills`, `.omp/skills/databricks-skills`, `.omp/agent/skills/databricks-skills`, `.pi/skills/databricks-skills`, or `.pi/agent/skills/databricks-skills` (project-local or under `~`), or pointed to via `DATABRICKS_SKILLS_ROOT`.
 
 ## Environment Overrides
 

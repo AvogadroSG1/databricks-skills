@@ -356,12 +356,19 @@ export function detectHarness(pi: ExtensionAPILike): HarnessName {
   pi -e /PATH/TO/databricks-skills                               # one-shot trial
   ```
 - **OMP**:
-  ```sh
-  omp plugin install git:github.com/AvogadroSG1/databricks-skills  # global plugin
-  omp plugin link /PATH/TO/databricks-skills                       # link local checkout
-  omp -e /PATH/TO/databricks-skills                                # one-shot trial
-  ```
-  *(Optional: symlink the repo into `~/.omp/agent/skills/databricks-skills` or `~/.agents/skills/databricks-skills` to also expose `skill://databricks-skills` in OMP's skill catalog.)*
+  - *Project-local from GitHub (preferred):*
+    ```sh
+    apm install AvogadroSG1/databricks-skills --target codex
+    mkdir -p .omp/extensions
+    ln -sfn ../../.agents/skills/databricks-skills/extensions/databricks-skills.ts .omp/extensions/databricks-skills.ts
+    ```
+  - *Global (user-scoped `~/.omp/plugins/`) & one-shot trial:*
+    ```sh
+    omp plugin install git:github.com/AvogadroSG1/databricks-skills  # global plugin (user-scoped)
+    omp plugin link /PATH/TO/databricks-skills                       # link local checkout (user-scoped)
+    omp -e /PATH/TO/databricks-skills                                # one-shot trial
+    ```
+    *(Avoid combining a global plugin install with a project-local `.omp/extensions/databricks-skills.ts`. For global installs, optionally symlink the repo into `~/.omp/agent/skills/databricks-skills` or `~/.agents/skills/databricks-skills` to expose `skill://databricks-skills`.)*
 
 ---
 

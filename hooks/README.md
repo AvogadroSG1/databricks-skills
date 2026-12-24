@@ -2,7 +2,7 @@
 
 Optional deterministic hooks for **Claude Code** and **OpenAI Codex** backed by one stdlib-only Python 3 script (`databricks_skills_hook.py`).
 
-> **Using OMP or Pi?** See [`extensions/README.md`](../extensions/README.md) for the native TypeScript extension and package install (`omp plugin install` / `pi install`).
+> **Using OMP or Pi?** See [`extensions/README.md`](../extensions/README.md) for the native TypeScript extension setup (project-local APM + `.omp/extensions/` symlink for OMP, or `pi install` for Pi).
 
 ## What It Does
 
